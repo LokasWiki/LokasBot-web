@@ -33,7 +33,15 @@ port = config.get('mysql', 'port')
 database = config.get('mysql', 'database')
 
 # Create the database engine
-engine = create_engine(f'mysql+pymysql://{username}:{password}@{host}:{port}/{database}', echo=False)
+# pool_pre_ping and pool_recycle keep the long-lived uwsgi workers from
+# reusing MySQL connections that the server has already closed
+# ("MySQL server has gone away"), which caused 500s on /tasks/show/<name>.
+engine = create_engine(
+    f'mysql+pymysql://{username}:{password}@{host}:{port}/{database}',
+    echo=False,
+    pool_pre_ping=True,
+    pool_recycle=1800,
+)
 
 db_session = scoped_session(sessionmaker(autocommit=False,
                                          autoflush=False,
